@@ -1,0 +1,33 @@
+[Unit]
+Description=Vox - Voice dictation
+After=pipewire.service pipewire-pulse.service graphical-session.target
+Wants=pipewire.service pipewire-pulse.service
+
+[Service]
+Type=simple
+# -u = unbuffered output so logs appear in journalctl
+ExecStart=PLACEHOLDER_PROJECT_DIR/.venv/bin/python -u PLACEHOLDER_PROJECT_DIR/main.py
+Restart=on-failure
+RestartSec=5
+
+# Redirect output to journal: journalctl --user -u vox -f
+StandardOutput=journal
+StandardError=journal
+
+# Display (XWayland)
+Environment=DISPLAY=:1
+Environment=XAUTHORITY=%h/.Xauthority
+
+# Audio (PipeWire + PulseAudio compat)
+Environment=XDG_RUNTIME_DIR=/run/user/%U
+Environment=PIPEWIRE_RUNTIME_DIR=/run/user/%U
+Environment=PULSE_RUNTIME_PATH=/run/user/%U/pulse
+
+# CUDA libraries (pip-installed nvidia packages inside the venv)
+Environment=LD_LIBRARY_PATH=PLACEHOLDER_PROJECT_DIR/.venv/lib/PLACEHOLDER_PYTHON_VER/site-packages/nvidia/cublas/lib:PLACEHOLDER_PROJECT_DIR/.venv/lib/PLACEHOLDER_PYTHON_VER/site-packages/nvidia/cudnn/lib
+
+# D-Bus (needed by notify-send and some audio libs)
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/%U/bus
+
+[Install]
+WantedBy=graphical-session.target

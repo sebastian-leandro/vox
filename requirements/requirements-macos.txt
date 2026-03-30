@@ -1,0 +1,3 @@
+# macOS (Apple Silicon) — includes MLX Whisper for Metal + Neural Engine acceleration
+-r requirements.txt
+mlx-whisper>=0.4.0
