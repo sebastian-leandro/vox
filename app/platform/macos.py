@@ -1,41 +1,63 @@
-"""macOS platform — pbcopy, osascript, mlx-whisper (Metal + Neural Engine)."""
+"""macOS platform — pbcopy, osascript, mlx-whisper (Metal + Neural Engine).
+
+Capabilities (volume/brightness/screenshot) are composed in from
+``app.platform.capabilities.macos``."""
 
 import subprocess
 
 import numpy as np
 
-from app.config import SAMPLE_RATE
 from app.platform.base import Platform
+from app.platform.capabilities import (
+    BrightnessCapability,
+    ScreenshotCapability,
+    VolumeCapability,
+)
+from app.platform.capabilities.macos import (
+    MacOSBrightness,
+    MacOSScreenshot,
+    MacOSVolume,
+)
 from app.utils import clean_transcription
 
-# Maps the generic model size names used in settings to MLX HuggingFace repos.
-# mlx-community hosts quantised models optimised for Apple Silicon.
-_MLX_REPOS: dict[str, str] = {
-    "tiny":     "mlx-community/whisper-tiny-mlx",
-    "base":     "mlx-community/whisper-base-mlx",
-    "small":    "mlx-community/whisper-small-mlx",
-    "medium":   "mlx-community/whisper-medium-mlx",
-    "large-v2": "mlx-community/whisper-large-v2-mlx",
-    "large-v3": "mlx-community/whisper-large-v3-mlx",
-}
-
+from app.consts import SAMPLE_RATE, OSNames, MLX_REPOS
 
 class MacOSPlatform(Platform):
+    os_name = OSNames.DARWIN
+
     def __init__(self):
         self._repo: str | None = None
+        # Capabilities — one instance per platform; lifetime = process.
+        self._volume = MacOSVolume()
+        self._brightness = MacOSBrightness()
+        self._screenshot = MacOSScreenshot()
+
+    # ------------------------------------------------------------------
+    # Capabilities (composed)
+    # ------------------------------------------------------------------
+    @property
+    def volume(self) -> VolumeCapability:
+        return self._volume
+
+    @property
+    def brightness(self) -> BrightnessCapability:
+        return self._brightness
+
+    @property
+    def screenshot(self) -> ScreenshotCapability:
+        return self._screenshot
 
     # ------------------------------------------------------------------
     # Platform interface
     # ------------------------------------------------------------------
     def load_model(self, model_size: str) -> None:
         import mlx_whisper
-        repo = _MLX_REPOS.get(model_size, _MLX_REPOS["medium"])
+        repo = MLX_REPOS.get(model_size, MLX_REPOS["medium"])
         print(f"[*] Loading MLX Whisper model: {repo}")
-        # Warm-up transcription triggers Metal kernel compilation on first load.
-        # Weights should already be cached (~/.cache/huggingface) from setup_mac.sh.
+
         mlx_whisper.transcribe(np.zeros(SAMPLE_RATE, dtype=np.float32), path_or_hf_repo=repo)
         self._repo = repo
-        print(f"[*] MLX Whisper ready ({model_size})")
+        print(f"[*] MLX Wchisper ready ({model_size})")
 
     def transcribe(self, audio: np.ndarray, language: str | None) -> str:
         if self._repo is None:
@@ -65,3 +87,8 @@ class MacOSPlatform(Platform):
             )
         except FileNotFoundError:
             pass
+
+    def system_info(self) -> str:
+        import platform as _plat
+        version = _plat.mac_ver()[0] or "desconocida"
+        return (f"Sistema operativo: macOS {version}\n" f"Arquitectura: {_plat.machine()}")

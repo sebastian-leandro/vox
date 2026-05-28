@@ -14,9 +14,14 @@ RestartSec=5
 StandardOutput=journal
 StandardError=journal
 
-# Display (XWayland)
+# Display (XWayland + Wayland)
+# WAYLAND_DISPLAY is mandatory for KDE/Wayland CLI tools (kscreen-doctor, qdbus6,
+# spectacle): without it they exit 0 but with empty stdout ("Authorization
+# required" on stderr) and capabilities that depend on KDE's compositor fall
+# back to less accurate paths (e.g. brightnessctl on the keyboard LED).
 Environment=DISPLAY=:1
 Environment=XAUTHORITY=%h/.Xauthority
+Environment=WAYLAND_DISPLAY=wayland-0
 
 # Audio (PipeWire + PulseAudio compat)
 Environment=XDG_RUNTIME_DIR=/run/user/%U

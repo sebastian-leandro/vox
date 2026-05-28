@@ -25,11 +25,13 @@ if sys.platform != "darwin" and not os.environ.get("QT_QPA_PLATFORM"):
 from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QApplication
 
-from app.config import START_KEYWORDS, STOP_KEYWORDS
-from app.logic.bridge import Bridge
-from app.logic.listener import Listener
-from app.logic.settings_manager import SettingsManager
-from app.components.window import MainWindow
+from app.consts import START_KEYWORDS, STOP_KEYWORDS
+from app.core.bridge import Bridge
+from app.core.listener import Listener
+from app.core.settings_manager import SettingsManager
+from app.client.components.pill import Pill
+from app.client.components.window import MainWindow
+from app.client.i18n import set_active_language
 from app.platform import get_platform
 
 
@@ -38,22 +40,26 @@ def main():
     app.setQuitOnLastWindowClosed(False)
     app.setStyle("Fusion")
 
-    # Allow Ctrl+C to terminate the app from the terminal.
-    # SIG_DFL is not reliable inside the Qt event loop on macOS — the C loop
-    # holds the GIL and Python never gets to run the default handler.
-    # Instead, install an explicit handler that calls app.quit(), and keep a
-    # 200 ms timer so the Python interpreter wakes up periodically to check
-    # for pending signals while Qt is spinning.
     signal.signal(signal.SIGINT, lambda *_: app.quit())
     sig_timer = QTimer()
     sig_timer.start(200)
     sig_timer.timeout.connect(lambda: None)
 
     settings = SettingsManager()
+    # Apply the persisted UI language BEFORE constructing any widget, so the
+    # first paint already uses the right strings.
+    set_active_language(settings.ui_language)
     bridge = Bridge()
     platform = get_platform()
     win = MainWindow(settings, bridge, platform.copy_to_clipboard)
     listener = Listener(bridge, settings, platform)
+
+    # Persistent status pill — instantiated only when enabled in settings.
+    # The pill self-subscribes to `state_changed` + `settings_changed` so no
+    # other wiring is needed here. Held in a name to keep it alive (Qt would
+    # GC an unreferenced top-level widget).
+    pill = Pill(settings, bridge) if settings.pill_enabled else None
+    _ = pill  # silence unused-var linters; lifetime is what matters
 
     # Recording flow
     bridge.start_recording.connect(win.start_recording)
@@ -67,8 +73,14 @@ def main():
 
     # Settings / model reload
     bridge.settings_changed.connect(listener.on_settings_changed)
+    bridge.settings_changed.connect(win.on_settings_changed)  # refresh UI language
     bridge.model_loading.connect(win.on_model_loading)
     bridge.model_ready.connect(win.on_model_ready)
+
+    # Command mode (Jarvis) — Fase 1 feedback via terminal + system notification.
+    # The rich on-screen terminal panel arrives in Fase 3.
+    bridge.command_listening.connect(lambda: print("[*] (UI) Jarvis listening..."))
+    bridge.command_result.connect(lambda text, ok, msg: print(f"[*] (UI) {'✓' if ok else '✗'} {msg}"))
 
     app.aboutToQuit.connect(listener.shutdown)
 
@@ -82,6 +94,7 @@ def main():
     print(f'  "{wake}" \u2192 show window')
     print(f'  "{START_KEYWORDS[0]}" \u2192 start recording')
     print(f'  "{STOP_KEYWORDS[0]}" \u2192 stop + copy to clipboard')
+    print(f'  "{settings.command_wake_word}" \u2192 voice command (open apps)')
     print(f"  Language: {settings.language or 'auto'}")
     print(f"  Model: {settings.whisper_model}")
     print("  Ctrl+C to quit")

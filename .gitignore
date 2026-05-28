@@ -72,3 +72,6 @@ secrets/
 
 # Internal dev notes
 CLAUDE.md
+.codegraph
+agent
+docs/internal_docs

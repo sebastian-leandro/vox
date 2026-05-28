@@ -1,19 +1,55 @@
-"""Linux platform — wl-copy, notify-send, faster-whisper (CUDA or CPU)."""
+"""Linux platform — wl-copy, notify-send, faster-whisper (CUDA or CPU).
+
+Capabilities (volume/brightness/screenshot) are composed in from
+``app.platform.capabilities.linux``."""
 
 import subprocess
+from pathlib import Path
 
 import numpy as np
 from faster_whisper import WhisperModel
 
-from app.config import SAMPLE_RATE
+from app.consts import OSNames
 from app.platform.base import Platform
+from app.platform.capabilities import (
+    BrightnessCapability,
+    ScreenshotCapability,
+    VolumeCapability,
+)
+from app.platform.capabilities.linux import (
+    LinuxBrightness,
+    LinuxScreenshot,
+    LinuxVolume,
+)
 from app.utils import clean_transcription
 
 
 class LinuxPlatform(Platform):
+    os_name = OSNames.LINUX
+
     def __init__(self):
+        self.os_name = OSNames.LINUX
         self._device, self._compute = self._detect_device()
         self._model: WhisperModel | None = None
+        # Capabilities — one instance per platform; lifetime = process.
+        self._volume = LinuxVolume()
+        self._brightness = LinuxBrightness()
+        self._screenshot = LinuxScreenshot()
+
+    # ------------------------------------------------------------------
+    # Capabilities (composed)
+    # ------------------------------------------------------------------
+    @property
+    def volume(self) -> VolumeCapability:
+        return self._volume
+
+    @property
+    def brightness(self) -> BrightnessCapability:
+        return self._brightness
+
+    @property
+    def screenshot(self) -> ScreenshotCapability:
+        return self._screenshot
 
     # ------------------------------------------------------------------
     # Device detection
@@ -43,12 +79,11 @@ class LinuxPlatform(Platform):
     def transcribe(self, audio: np.ndarray, language: str | None) -> str:
         if self._model is None:
             return ""
-        use_vad = len(audio) / SAMPLE_RATE > 5.0
         segs, _ = self._model.transcribe(
             audio,
             language=language,
-            vad_filter=use_vad,
-            no_speech_threshold=0.3,
+            vad_filter=True,             # drop silence/noise → far fewer hallucinations
+            no_speech_threshold=0.6,     # stricter no-speech gate
             log_prob_threshold=-1.0,
             condition_on_previous_text=False,
         )
@@ -68,3 +103,19 @@ class LinuxPlatform(Platform):
             )
         except FileNotFoundError:
             pass
+
+    def system_info(self) -> str:
+        import platform as _plat
+        return (f"Sistema operativo: Linux ({self._distro()})\n"
+                f"Kernel: {_plat.release()}\n"
+                f"Arquitectura: {_plat.machine()}")
+
+    @staticmethod
+    def _distro() -> str:
+        try:
+            for line in Path("/etc/os-release").read_text().splitlines():
+                if line.startswith("PRETTY_NAME="):
+                    return line.split("=", 1)[1].strip().strip('"')
+        except OSError:
+            pass
+        return "desconocida"
