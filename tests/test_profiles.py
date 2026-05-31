@@ -9,7 +9,7 @@ import json
 
 import pytest
 
-from app.tools.profiles import (
+from backend.tools.profiles import (
     PROFILE_MATCH_THRESHOLD, Profile,
     _detect_chromium, _detect_firefox, detect_profiles, match_profile,
 )

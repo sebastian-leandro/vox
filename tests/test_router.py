@@ -6,8 +6,8 @@ robust matcher; for now they're skipped at module level."""
 
 import pytest
 
-from app.consts.schemas import ToolsEnum
-from app.router.router import resolve
+from backend.consts.schemas import ToolsEnum
+from backend.router.router import resolve
 
 pytestmark = pytest.mark.skip(reason="deterministic router disabled — everything goes to the LLM for now")
 

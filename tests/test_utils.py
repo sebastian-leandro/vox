@@ -1,6 +1,6 @@
 """Transcription helpers: normalisation + Whisper hallucination filter."""
 
-from app.utils import is_hallucination, normalise_text
+from backend.utils import is_hallucination, normalise_text
 
 
 def test_normalise_strips_accents_and_punctuation():

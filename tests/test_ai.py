@@ -6,10 +6,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.ai._client import chat_via_openai, to_openai_tools
-from app.ai.factory import get_ai_service
-from app.consts.command.ai import OPENAI_API_KEY_ENV
-from app.consts.schemas import AIBackend, ToolDefinition, ToolsEnum
+from backend.ai._client import chat_via_openai, to_openai_tools
+from backend.ai.factory import get_ai_service, get_classifier
+from backend.consts.command.ai import (
+    DEFAULT_CLASSIFIER_MODEL, DEFAULT_LOCAL_MODEL, OPENAI_API_KEY_ENV,
+)
+from backend.consts.schemas import AIBackend, ToolDefinition, ToolsEnum
 
 TOOLS = [ToolDefinition(name="open_app", description="x",
                         parameters={"type": "object", "properties": {}})]
@@ -71,7 +73,7 @@ def test_to_openai_tools_format():
 
 # -------------------------------------------------------------- factory rules
 def test_factory_defaults_to_local():
-    from app.ai.llm import LocalLLM
+    from backend.ai.llm import LocalLLM
     assert isinstance(get_ai_service(AIBackend.LOCAL), LocalLLM)
 
 
@@ -83,8 +85,29 @@ def test_factory_openai_requires_key(monkeypatch):
 
 def test_factory_openai_with_key(monkeypatch):
     monkeypatch.setenv(OPENAI_API_KEY_ENV, "sk-test")
-    from app.ai.llm import OpenAILLM
+    from backend.ai.llm import OpenAILLM
     assert isinstance(get_ai_service(AIBackend.OPENAI), OpenAILLM)
+
+
+# ----- settings model wiring (regression: the persisted model was ignored) ---
+def test_factory_local_uses_settings_model():
+    """The persisted agent model must reach the local backend. Regression for
+    the settings→factory disconnect (the UI model picker used to be a no-op)."""
+    svc = get_ai_service(AIBackend.LOCAL, "qwen3:8b")
+    assert svc._model == "qwen3:8b"
+
+
+def test_factory_local_defaults_model_when_none():
+    assert get_ai_service(AIBackend.LOCAL)._model == DEFAULT_LOCAL_MODEL
+
+
+def test_classifier_local_uses_settings_model():
+    clf = get_classifier(AIBackend.LOCAL, "qwen3:1.7b")
+    assert clf._model == "qwen3:1.7b"
+
+
+def test_classifier_local_defaults_model_when_none():
+    assert get_classifier(AIBackend.LOCAL)._model == DEFAULT_CLASSIFIER_MODEL
 
 
 # ----------------------------------------------------------- AgentPrompt smoke
@@ -96,7 +119,7 @@ class _FakePlatform:
 
 
 def test_agent_prompt_system_is_guidance_not_tool_list():
-    from app.prompts.agent import AgentPrompt
+    from backend.prompts.agent import AgentPrompt
 
     seg = AgentPrompt(prompt="abrir firefox", tools=TOOLS, platform=_FakePlatform(),
                       facts="Apps: firefox, chrome").create_prompt()
@@ -111,7 +134,7 @@ def test_agent_prompt_system_is_guidance_not_tool_list():
 
 
 def test_agent_prompt_omits_facts_block_when_empty():
-    from app.prompts.agent import AgentPrompt
+    from backend.prompts.agent import AgentPrompt
 
     seg = AgentPrompt(prompt="x", tools=TOOLS, platform=_FakePlatform()).create_prompt()
     assert "Available data" not in seg["system"]     # no empty facts section
@@ -120,7 +143,7 @@ def test_agent_prompt_omits_facts_block_when_empty():
 def test_agent_prompt_hard_rules_at_end():
     """Recency bias matters — hard rules must be the LAST block before generation,
     so the model sees them in its most recent tokens before generating."""
-    from app.prompts.agent import AgentPrompt
+    from backend.prompts.agent import AgentPrompt
 
     sys = AgentPrompt(prompt="x", tools=TOOLS, platform=_FakePlatform(),
                       voice_language="en").system_message()
@@ -135,7 +158,7 @@ def test_agent_prompt_hard_rules_at_end():
 def test_agent_prompt_hard_rules_mention_speak_obligation():
     """The hard rules must impose the 'always speak with action tools' obligation —
     it's the rule that makes the assistant feel responsive."""
-    from app.prompts.agent import AgentPrompt
+    from backend.prompts.agent import AgentPrompt
 
     sys = AgentPrompt(prompt="x", tools=TOOLS, platform=_FakePlatform(),
                       voice_language="en").system_message()

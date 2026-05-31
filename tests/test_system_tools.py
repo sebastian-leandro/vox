@@ -3,13 +3,13 @@ merge inside the Tools dispatcher."""
 
 from pathlib import Path
 
-from app.consts.schemas import ToolsEnum
-from app.tools.system.find import FindTool
-from app.tools.system.grep import GrepTool
-from app.tools.system.list_processes import ListProcessesTool
-from app.tools.system.safe_path import resolve_safe_path
-from app.tools.system.which import WhichTool
-from app.tools.tools import Tools
+from backend.consts.schemas import ToolsEnum
+from backend.tools.system.find import FindTool
+from backend.tools.system.grep import GrepTool
+from backend.tools.system.list_processes import ListProcessesTool
+from backend.tools.system.safe_path import resolve_safe_path
+from backend.tools.system.which import WhichTool
+from backend.tools.tools import Tools
 
 
 # ----------------------------------------------------------- safe_path allowlist

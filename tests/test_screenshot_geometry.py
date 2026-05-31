@@ -6,8 +6,8 @@ Linux resolver because it's the one we ship + can exercise on this box. The
 macOS resolver uses an identical algorithm.
 """
 
-from app.platform.capabilities import ScreenshotAnchor, ScreenshotMode, ScreenshotRegion
-from app.platform.capabilities.linux.screenshot import _resolve_geometry, _anchor_xy
+from backend.platform.capabilities import ScreenshotAnchor, ScreenshotMode, ScreenshotRegion
+from backend.platform.capabilities.linux.screenshot import _resolve_geometry, _anchor_xy
 
 
 W, H = 2560, 1440

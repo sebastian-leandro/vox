@@ -5,17 +5,17 @@ ChatResponses so we can drive the ReAct loop deterministically.
 
 import pytest
 
-from app.consts.command.ai import AGENT_MAX_ITERATIONS
-from app.consts.schemas import (
+from backend.consts.command.ai import AGENT_MAX_ITERATIONS
+from backend.consts.schemas import (
     ActionResult, ChatResponse, ChatToolCall, GraphNode,
     Intent, IntentEnum, ToolsEnum,
 )
-from app.graph.context import GraphContext
-from app.graph.graph import IntentGraph
-from app.graph.nodes import (
+from backend.graph.context import GraphContext
+from backend.graph.graph import IntentGraph
+from backend.graph.nodes import (
     AgentLoopNode, ClassifyNode, DecisionNode, FactsNode, FallbackNode, RouterNode, ToolNode,
 )
-from app.tools.tools import Tools
+from backend.tools.tools import Tools
 from tests.conftest import FakeClassifier
 
 

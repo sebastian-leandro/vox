@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.client.i18n import (
+from client.i18n import (
     LABELS,
     UI_LANGUAGES,
     get_active_language,

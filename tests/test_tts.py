@@ -12,8 +12,8 @@ import time
 
 import numpy as np
 
-from app.tts.base import SpeechQueue, TTSService, iter_sentences
-from app.tts.null import NullTTS
+from backend.tts.base import SpeechQueue, TTSService, iter_sentences
+from backend.tts.null import NullTTS
 
 
 # ---------------------------------------------------------------- sentence split

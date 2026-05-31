@@ -14,8 +14,8 @@ import time
 
 import numpy as np
 
-from app.consts import SystemState
-from app.tts.base import SpeechQueue, TTSService
+from backend.consts import SystemState
+from backend.tts.base import SpeechQueue, TTSService
 
 
 # ---------------------------------------------------------------- enum coverage

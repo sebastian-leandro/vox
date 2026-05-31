@@ -14,10 +14,10 @@ from pathlib import Path
 
 import pytest
 
-from app.tools.system.find import FindTool
-from app.tools.system.grep import GrepTool
-from app.tools.system.list_processes import ListProcessesTool
-from app.tools.system.which import WhichTool
+from backend.tools.system.find import FindTool
+from backend.tools.system.grep import GrepTool
+from backend.tools.system.list_processes import ListProcessesTool
+from backend.tools.system.which import WhichTool
 
 
 @pytest.fixture

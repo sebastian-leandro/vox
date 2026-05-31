@@ -2,10 +2,10 @@
 to the platform capability. The capability itself is the in-memory fake from
 conftest, so these tests don't touch wpctl/kscreen-doctor."""
 
-from app.consts.command.tools import ALWAYS_AVAILABLE_TOOLS
-from app.consts.schemas import ToolsEnum
-from app.tools.device.brightness import BrightnessTool
-from app.tools.device.volume import VolumeTool
+from backend.consts.command.tools import ALWAYS_AVAILABLE_TOOLS
+from backend.consts.schemas import ToolsEnum
+from backend.tools.device.brightness import BrightnessTool
+from backend.tools.device.volume import VolumeTool
 
 
 # ----------------------------------------------------------------- VolumeTool

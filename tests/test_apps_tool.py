@@ -1,9 +1,9 @@
 """AppsTool + Tools dispatcher. The allowlist boundary is enforced here."""
 
-from app.consts.schemas import ToolsEnum
-from app.tools.apps import AppsTool
-from app.tools.profiles import Profile
-from app.tools.tools import Tools
+from backend.consts.schemas import ToolsEnum
+from backend.tools.apps import AppsTool
+from backend.tools.profiles import Profile
+from backend.tools.tools import Tools
 
 
 def test_opens_known_app(fake_platform):
@@ -20,7 +20,7 @@ def test_rejects_unknown_app(fake_platform):
 
 def test_resolves_profile_via_detection(fake_platform, monkeypatch):
     # Spoken "data for sales" must fuzzy-match detected "data4sales" → its dir.
-    monkeypatch.setattr("app.tools.apps.detect_profiles", lambda key: [
+    monkeypatch.setattr("backend.tools.apps.detect_profiles", lambda key: [
         Profile("data4sales", "Profile 1"), Profile("Work", "Default"),
     ])
     AppsTool(fake_platform).run({"app": "vivaldi", "profile": "data for sales"})
@@ -28,7 +28,7 @@ def test_resolves_profile_via_detection(fake_platform, monkeypatch):
 
 
 def test_unknown_profile_opens_without_it(fake_platform, monkeypatch):
-    monkeypatch.setattr("app.tools.apps.detect_profiles", lambda key: [Profile("Work", "Default")])
+    monkeypatch.setattr("backend.tools.apps.detect_profiles", lambda key: [Profile("Work", "Default")])
     result = AppsTool(fake_platform).run({"app": "vivaldi", "profile": "marketing"})
     assert fake_platform.spawned[0][0] == ["vivaldi"]   # no garbled argument
     assert result.ok

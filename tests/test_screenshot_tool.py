@@ -1,7 +1,7 @@
 """Tests for ScreenshotTool — schema, mode validation, region geometry."""
 
-from app.platform.capabilities import ScreenshotAnchor, ScreenshotMode
-from app.tools.media.screenshot import ScreenshotTool
+from backend.platform.capabilities import ScreenshotAnchor, ScreenshotMode
+from backend.tools.media.screenshot import ScreenshotTool
 
 
 def test_screenshot_describe_schema(fake_platform):

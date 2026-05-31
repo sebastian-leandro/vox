@@ -7,11 +7,11 @@ from __future__ import annotations
 
 import numpy as np
 
-from app.consts.command.tools import ALWAYS_AVAILABLE_TOOLS
-from app.consts.schemas import ToolsEnum
-from app.tools.speak import SpeakTool
-from app.tools.tools import Tools
-from app.tts.base import SpeechQueue, TTSService
+from backend.consts.command.tools import ALWAYS_AVAILABLE_TOOLS
+from backend.consts.schemas import ToolsEnum
+from backend.tools.speak import SpeakTool
+from backend.tools.tools import Tools
+from backend.tts.base import SpeechQueue, TTSService
 
 
 class _SilentTTS(TTSService):

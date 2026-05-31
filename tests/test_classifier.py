@@ -13,10 +13,10 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import Any
 
-from app.ai.classifier import IntentClassifier, _extract_tool_args
-from app.consts.command.intents import INTENT_DESCRIPTIONS
-from app.consts.schemas import IntentEnum
-from app.prompts.classify import FAKE_TOOL_NAME, ClassifyPrompt
+from backend.ai.classifier import IntentClassifier, _extract_tool_args
+from backend.consts.command.intents import INTENT_DESCRIPTIONS
+from backend.consts.schemas import IntentEnum
+from backend.prompts.classify import FAKE_TOOL_NAME, ClassifyPrompt
 
 
 # ---------------------------------------------------------------- ClassifyPrompt

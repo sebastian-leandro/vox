@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from app.ai.classifier import _extract_tool_args
+from backend.ai.classifier import _extract_tool_args
 
 
 def _resp(content: str = "", tool_calls=None):

@@ -17,22 +17,26 @@ if sys.platform != "darwin" and not os.environ.get("QT_QPA_PLATFORM"):
     xauth = os.environ.get("XAUTHORITY", "")
     display = os.environ.get("DISPLAY", "")
     wayland = os.environ.get("WAYLAND_DISPLAY", "")
-    if display and xauth and os.path.exists(xauth):
-        os.environ["QT_QPA_PLATFORM"] = "xcb"
-    elif wayland:
+    # Prefer NATIVE Wayland: QtQuick's scene graph needs a working GL/EGL
+    # context, and on a Wayland session the XWayland/GLX path can fail to create
+    # one (notably on NVIDIA) — native Wayland uses EGL and renders fine.
+    # QtWidgets (CPU raster) didn't care, but QML does.
+    if wayland:
         os.environ["QT_QPA_PLATFORM"] = "wayland"
+    elif display and xauth and os.path.exists(xauth):
+        os.environ["QT_QPA_PLATFORM"] = "xcb"
 
 from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QApplication
 
-from app.consts import START_KEYWORDS, STOP_KEYWORDS
-from app.core.bridge import Bridge
-from app.core.listener import Listener
-from app.core.settings_manager import SettingsManager
-from app.client.components.pill import Pill
-from app.client.components.window import MainWindow
-from app.client.i18n import set_active_language
-from app.platform import get_platform
+from backend.bus import EventBus
+from backend.consts import START_KEYWORDS, STOP_KEYWORDS
+from backend.core.listener import Listener
+from backend.core.settings_manager import SettingsManager
+from backend.platform import get_platform
+from client.qml_surface import QmlSurface
+from client.i18n import set_active_language
+from client.qt_adapter import QtBridge
 
 
 def main():
@@ -49,37 +53,30 @@ def main():
     # Apply the persisted UI language BEFORE constructing any widget, so the
     # first paint already uses the right strings.
     set_active_language(settings.ui_language)
-    bridge = Bridge()
+    # Neutral backend→UI boundary: the Listener publishes events to the bus
+    # (no Qt); the QtBridge adapter subscribes and re-emits them as Qt signals.
+    bus = EventBus()
+    bridge = QtBridge()
+    bus.subscribe(bridge.on_event)
     platform = get_platform()
-    win = MainWindow(settings, bridge, platform.copy_to_clipboard)
-    listener = Listener(bridge, settings, platform)
+    listener = Listener(bus, settings, platform)
 
-    # Persistent status pill — instantiated only when enabled in settings.
-    # The pill self-subscribes to `state_changed` + `settings_changed` so no
-    # other wiring is needed here. Held in a name to keep it alive (Qt would
-    # GC an unreferenced top-level widget).
-    pill = Pill(settings, bridge) if settings.pill_enabled else None
-    _ = pill  # silence unused-var linters; lifetime is what matters
+    # The single morphing surface (Dynamic Island): a dot at rest, expands into
+    # the dictation card when active. Replaces the separate pill + dictation
+    # windows. Its SurfaceViewModel self-subscribes to the QtBridge, so there is
+    # no per-signal wiring here. Held in a name to keep the QML engine alive.
+    surface = QmlSurface(settings, bridge)
+    _ = surface
 
-    # Recording flow
-    bridge.start_recording.connect(win.start_recording)
-    bridge.stop_recording.connect(win.stop_recording)
-    bridge.audio_chunk.connect(win.bars.push_audio)
-    bridge.text_chunk.connect(win.append_chunk)
-    bridge.final_done.connect(win.set_final)
-
-    # Wake word
-    bridge.wake_up.connect(win.wake_up)
-
-    # Settings / model reload
+    # Settings save still drives the backend model/grammar reload:
     bridge.settings_changed.connect(listener.on_settings_changed)
-    bridge.settings_changed.connect(win.on_settings_changed)  # refresh UI language
-    bridge.model_loading.connect(win.on_model_loading)
-    bridge.model_ready.connect(win.on_model_ready)
 
-    # Command mode (Jarvis) — Fase 1 feedback via terminal + system notification.
-    # The rich on-screen terminal panel arrives in Fase 3.
-    bridge.command_listening.connect(lambda: print("[*] (UI) Jarvis listening..."))
+    # Command mode — Fase 1 feedback via terminal + system notification.
+    # The rich on-screen panel arrives in Fase 3. Reference the configured command
+    # wake word (never a hardcoded brand) so the UI always reflects the user's name.
+    bridge.command_listening.connect(
+        lambda: print(f"[*] (UI) {settings.command_wake_word.title()} listening...")
+    )
     bridge.command_result.connect(lambda text, ok, msg: print(f"[*] (UI) {'✓' if ok else '✗'} {msg}"))
 
     app.aboutToQuit.connect(listener.shutdown)

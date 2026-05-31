@@ -12,8 +12,8 @@ from __future__ import annotations
 
 import pytest
 
-from app.consts.schemas import IntentEnum
-from app.consts.schemas import ActionResult
+from backend.consts.schemas import IntentEnum
+from backend.consts.schemas import ActionResult
 
 
 # ---------------------------------------------------------------- FakeClassifier
